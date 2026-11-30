@@ -111,6 +111,23 @@ export function createApp({ dbPath = null } = {}) {
   // Technical SEO endpoints (/robots.txt, /sitemap.xml)
   app.use('/', seoRoutes);
 
+  // Serve /images directly from frontend/public/images first with ETag revalidation (no-cache)
+  // so replacing any image in frontend/public/images updates live immediately without rebuilds
+  const publicImagesPath = path.resolve(config.frontendDistPath, '..', 'public', 'images');
+  if (fs.existsSync(publicImagesPath)) {
+    app.use(
+      '/images',
+      express.static(publicImagesPath, {
+        etag: true,
+        lastModified: true,
+        maxAge: 0,
+        setHeaders(res) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      })
+    );
+  }
+
   // Serve built frontend in production or single-server mode with server-side SEO injection
   if (fs.existsSync(config.frontendDistPath)) {
     const indexHtmlPath = path.join(config.frontendDistPath, 'index.html');
