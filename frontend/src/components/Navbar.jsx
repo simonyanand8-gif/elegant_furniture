@@ -24,7 +24,8 @@ export default function Navbar({
   const closeMenu = () => setMenuOpen(false);
 
   return (
-    <header className="navbar">
+    <>
+      <header className="navbar">
       <div className="container navbar-inner">
         <a href="#top" className="brand-lockup" aria-label="Elegant Furniture Home">
           <div className="brand-logo-wrap">
@@ -112,10 +113,11 @@ export default function Navbar({
           </button>
         </div>
       </div>
+    </header>
 
-      {/* Mobile Full-Width Navigation Drawer */}
+      {/* Mobile Full-Width Navigation Drawer (rendered outside sticky blurred header so position:fixed spans full viewport) */}
       {menuOpen && (
-        <div className="mobile-drawer" role="dialog" aria-label="Mobile menu">
+        <div className="mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobile menu">
           <div className="container mobile-drawer-inner">
             <div className="mobile-drawer-lang">
               <div className="lang-switch" role="group" aria-label="Mobile language switcher">
@@ -208,6 +210,6 @@ export default function Navbar({
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }
