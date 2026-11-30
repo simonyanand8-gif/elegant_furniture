@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: elegant-furniture
+    runtime: node
+    plan: free
+    buildCommand: npm run install:all && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24.22.0
+      - key: SITE_DOMAIN
+        value: elegantfurniture.am
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CSRF_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@elegantfurniture.am
+      - key: ADMIN_PASSWORD
+        value: ElegantAdmin#2026!Secure
+      - key: ADMIN_NAME
+        value: Elegant Furniture Admin

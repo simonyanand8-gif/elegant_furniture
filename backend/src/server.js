@@ -4,7 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { config } from './config/env.js';
+import { config, isAllowedOrigin } from './config/env.js';
 import { initDatabase } from './db/database.js';
 import { seedDatabase } from './db/seed.js';
 import { csrfProtection } from './security/csrf.js';
@@ -49,25 +49,18 @@ export function createApp({ dbPath = null } = {}) {
     })
   );
 
-  const allowedOrigins = new Set([
-    config.frontendOrigin,
-    `http://localhost:${config.port}`,
-    `http://127.0.0.1:${config.port}`,
-    `https://${config.siteDomain}`,
-    `https://www.${config.siteDomain}`
-  ]);
-
   app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || allowedOrigins.has(origin)) {
-          return callback(null, true);
-        }
-        return callback(new Error('CORS blocked'));
-      },
-      credentials: true,
-      methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'X-CSRF-Token']
+    cors((req, callback) => {
+      const origin = req.headers.origin;
+      if (isAllowedOrigin(origin, req)) {
+        return callback(null, {
+          origin: true,
+          credentials: true,
+          methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+          allowedHeaders: ['Content-Type', 'X-CSRF-Token']
+        });
+      }
+      return callback(new Error('CORS blocked'));
     })
   );
 

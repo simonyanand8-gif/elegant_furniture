@@ -208,7 +208,7 @@ describe('Elegant Furniture Strict Security & Order Pipeline Tests', () => {
     assert.equal(regRes.status, 201);
     const setCookies = (regRes.headers['set-cookie'] || []).join(';');
     assert.ok(setCookies.includes('HttpOnly'));
-    assert.ok(setCookies.includes('SameSite=Strict'));
+    assert.ok(setCookies.includes('SameSite=Lax'));
 
     const customerCookies = regRes.cookies;
     const customerCsrf = regRes.json.csrfToken;
@@ -279,5 +279,18 @@ describe('Elegant Furniture Strict Security & Order Pipeline Tests', () => {
     assert.ok(sitemapXml.includes('/furniture/ararat-modular-sofa'));
     assert.ok(sitemapXml.includes('/furniture/royal-kitchen-suite'));
     assert.ok(sitemapXml.includes('<image:image>'));
+
+    // Cross-site forged origin must still be rejected while same-host Render origins are allowed
+    const csrfRes = await request('/api/auth/csrf-token');
+    const evilOriginRes = await request('/api/orders', {
+      method: 'POST',
+      cookies: csrfRes.cookies,
+      headers: {
+        'X-CSRF-Token': csrfRes.json.csrfToken,
+        Origin: 'https://evil-attacker.example'
+      },
+      body: { productSlug: 'ararat-modular-sofa' }
+    });
+    assert.ok(evilOriginRes.status === 403 || evilOriginRes.status === 500);
   });
 });

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { config } from '../config/env.js';
+import { config, isAllowedOrigin } from '../config/env.js';
 import { logAuditEvent } from './audit.js';
 
 export function generateCsrfToken() {
@@ -26,7 +26,7 @@ export function issueCsrfCookie(res) {
   const token = generateCsrfToken();
   res.cookie(config.csrfCookieName, token, {
     httpOnly: true,
-    sameSite: 'strict',
+    sameSite: 'lax',
     secure: config.isProduction,
     path: '/',
     maxAge: 1000 * 60 * 60 * 8
@@ -43,15 +43,7 @@ export function csrfProtection(req, res, next) {
 
   // 1. Validate Origin / Referer if present (defense against cross-site form posts)
   const origin = req.headers.origin;
-  const allowedOrigins = new Set([
-    config.frontendOrigin,
-    `http://localhost:${config.port}`,
-    `http://127.0.0.1:${config.port}`,
-    `https://${config.siteDomain}`,
-    `https://www.${config.siteDomain}`
-  ]);
-
-  if (origin && !allowedOrigins.has(origin)) {
+  if (origin && !isAllowedOrigin(origin, req)) {
     logAuditEvent({
       action: 'CSRF_ORIGIN_BLOCKED',
       severity: 'critical',

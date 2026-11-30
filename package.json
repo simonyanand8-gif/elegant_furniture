@@ -2,6 +2,9 @@
   "name": "elegant-furniture-am",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "description": "Elegant Furniture (elegantfurniture.am) — Luxury Custom Furniture Configurator & Secure Order Platform",
   "scripts": {
     "install:all": "npm --prefix backend install && npm --prefix frontend install",

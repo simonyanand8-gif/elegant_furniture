@@ -21,7 +21,7 @@ const authRateLimiter = createRateLimiter({
 function setSessionCookie(res, token) {
   res.cookie(config.cookieName, token, {
     httpOnly: true,
-    sameSite: 'strict',
+    sameSite: 'lax',
     secure: config.isProduction,
     path: '/',
     maxAge: config.sessionTtlSeconds * 1000
@@ -180,7 +180,7 @@ router.post('/logout', requireAuth, (req, res) => {
 
   res.clearCookie(config.cookieName, {
     httpOnly: true,
-    sameSite: 'strict',
+    sameSite: 'lax',
     secure: config.isProduction,
     path: '/'
   });

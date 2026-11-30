@@ -22,11 +22,22 @@ function getSecret(name, fallbackSeed) {
   return crypto.createHash('sha256').update(`${fallbackSeed}:${backendRoot}`).digest('hex');
 }
 
+function normalizeOrigin(url) {
+  return String(url || '').trim().replace(/\/+$/, '');
+}
+
+const extraOrigins = String(process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map(normalizeOrigin)
+  .filter(Boolean);
+
 export const config = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProduction,
   port: Number(process.env.PORT || 4000),
-  frontendOrigin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
+  frontendOrigin: normalizeOrigin(process.env.FRONTEND_ORIGIN || 'http://localhost:5173'),
+  renderExternalUrl: normalizeOrigin(process.env.RENDER_EXTERNAL_URL || ''),
+  extraOrigins,
   siteDomain: process.env.SITE_DOMAIN || 'elegantfurniture.am',
   jwtSecret: getSecret('JWT_SECRET', 'elegant-furniture-dev-jwt'),
   csrfSecret: getSecret('CSRF_SECRET', 'elegant-furniture-dev-csrf'),
@@ -39,3 +50,33 @@ export const config = {
   cookieName: 'ef_session',
   csrfCookieName: 'ef_csrf'
 };
+
+export function isAllowedOrigin(origin, req = null) {
+  if (!origin) return true;
+  const clean = normalizeOrigin(origin);
+
+  const staticAllowed = new Set([
+    config.frontendOrigin,
+    config.renderExternalUrl,
+    `http://localhost:${config.port}`,
+    `http://127.0.0.1:${config.port}`,
+    `https://${config.siteDomain}`,
+    `https://www.${config.siteDomain}`,
+    ...config.extraOrigins
+  ]);
+
+  if (staticAllowed.has(clean)) return true;
+
+  // Always trust exact same-origin requests to this server's own host (e.g. Render *.onrender.com, custom domain, LAN)
+  if (req) {
+    const host = req.headers['x-forwarded-host'] || req.get('host');
+    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http')
+      .split(',')[0]
+      .trim();
+    if (host && (clean === `${proto}://${host}` || clean === `https://${host}` || clean === `http://${host}`)) {
+      return true;
+    }
+  }
+
+  return false;
+}
