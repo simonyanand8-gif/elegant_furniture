@@ -80,22 +80,11 @@ export default function OrderModal({ selection, lang, t, onClose }) {
               </div>
             </div>
 
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '130px 1fr',
-                gap: 16,
-                padding: 16,
-                borderRadius: 'var(--radius-md)',
-                background: '#0e0e12',
-                border: '1px solid var(--border-gold)',
-                marginBottom: 18
-              }}
-            >
+            <div className="order-preview-card">
               <img
                 src={confirmedOrder.previewImage}
                 alt={confirmedOrder.productNameHy}
-                style={{ width: 130, height: 98, objectFit: 'cover', borderRadius: 10 }}
+                className="order-preview-img"
               />
               <div style={{ fontSize: '0.86rem' }}>
                 <div style={{ fontWeight: 700, color: 'var(--gold-light)', fontSize: '1rem' }}>
@@ -117,22 +106,11 @@ export default function OrderModal({ selection, lang, t, onClose }) {
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '112px 1fr',
-                gap: 14,
-                padding: 14,
-                borderRadius: 'var(--radius-md)',
-                background: '#0e0e12',
-                border: '1px solid var(--border-gold)',
-                marginBottom: 18
-              }}
-            >
+            <div className="order-preview-card">
               <img
                 src={color.image}
                 alt={product.name[lang] || product.name.hy}
-                style={{ width: 112, height: 86, objectFit: 'cover', borderRadius: 8 }}
+                className="order-preview-img"
               />
               <div style={{ fontSize: '0.83rem' }}>
                 <strong style={{ color: 'var(--gold-light)', fontSize: '0.96rem' }}>

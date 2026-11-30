@@ -77,23 +77,11 @@ export default function OrderTracking({ t }) {
           )}
 
           {result && (
-            <div
-              style={{
-                marginTop: 22,
-                padding: 18,
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--border-gold)',
-                background: '#0e0e12',
-                display: 'grid',
-                gridTemplateColumns: '120px 1fr',
-                gap: 18,
-                alignItems: 'center'
-              }}
-            >
+            <div className="order-preview-card" style={{ marginTop: 22, marginBottom: 0 }}>
               <img
                 src={result.preview_image}
                 alt={result.product_name_hy}
-                style={{ width: 120, height: 92, objectFit: 'cover', borderRadius: 10 }}
+                className="order-preview-img"
               />
               <div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 6 }}>

@@ -36,23 +36,11 @@ export default function AccountOrdersModal({ t, onClose }) {
         ) : (
           <div style={{ display: 'grid', gap: 14 }}>
             {orders.map((o) => (
-              <div
-                key={o.order_number}
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '110px 1fr auto',
-                  gap: 16,
-                  padding: 14,
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--border-gold)',
-                  background: '#0e0e12',
-                  alignItems: 'center'
-                }}
-              >
+              <div key={o.order_number} className="order-history-card">
                 <img
                   src={o.preview_image}
                   alt={o.product_name_hy}
-                  style={{ width: 110, height: 84, objectFit: 'cover', borderRadius: 8 }}
+                  className="order-preview-img"
                 />
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
