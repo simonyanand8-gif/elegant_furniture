@@ -30,6 +30,7 @@
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 22px;
+  --nav-height: 78px;
   --shadow-luxury: 0 24px 64px rgba(0, 0, 0, 0.42);
   --shadow-soft: 0 14px 36px rgba(24, 23, 28, 0.08);
 }
@@ -100,6 +101,7 @@ main {
 
 body {
   margin: 0;
+  padding-top: var(--nav-height);
   font-family: var(--font-body);
   background: var(--bg-obsidian);
   color: var(--text-light);
@@ -133,10 +135,14 @@ a {
 
 /* ==================== NAVBAR ==================== */
 .navbar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 60;
-  background: rgba(11, 11, 14, 0.88);
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: var(--nav-height);
+  z-index: 95;
+  background: rgba(11, 11, 14, 0.94);
   backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-gold);
 }
@@ -146,7 +152,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  min-height: 78px;
+  height: 100%;
 }
 
 .brand-lockup {
@@ -1226,7 +1232,7 @@ a {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 120;
   background: rgba(5, 5, 8, 0.78);
   backdrop-filter: blur(8px);
   display: flex;
@@ -1522,14 +1528,14 @@ a {
 
 .mobile-drawer {
   position: fixed;
-  top: 66px;
+  top: var(--nav-height);
   left: 0;
   right: 0;
   bottom: 0;
   width: 100%;
-  height: calc(100vh - 66px);
-  height: calc(100dvh - 66px);
-  z-index: 80;
+  height: calc(100vh - var(--nav-height));
+  height: calc(100dvh - var(--nav-height));
+  z-index: 90;
   background: #0b0b0e;
   border-top: 1px solid var(--border-gold);
   overflow-y: auto;
@@ -1616,6 +1622,9 @@ a {
 }
 
 @media (max-width: 1024px) {
+  :root {
+    --nav-height: 66px;
+  }
   .hero-content,
   .configurator-grid,
   .faq-grid {
