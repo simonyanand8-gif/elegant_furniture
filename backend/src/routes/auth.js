@@ -1,6 +1,6 @@
 import express from 'express';
 import { config } from '../config/env.js';
-import { getDb } from '../db/database.js';
+import { getDb, nowTimestamp } from '../db/database.js';
 import { hashPassword, validatePasswordStrength, verifyPassword } from '../security/password.js';
 import { signToken } from '../security/jwt.js';
 import { issueCsrfCookie } from '../security/csrf.js';
@@ -49,7 +49,7 @@ router.get('/me', optionalAuth, (req, res) => {
   });
 });
 
-router.post('/register', authRateLimiter, (req, res, next) => {
+router.post('/register', authRateLimiter, async (req, res, next) => {
   try {
     const parsed = registerSchema.parse(req.body);
     const strength = validatePasswordStrength(parsed.password);
@@ -58,7 +58,7 @@ router.post('/register', authRateLimiter, (req, res, next) => {
     }
 
     const db = getDb();
-    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(parsed.email);
+    const existing = await db.queryOne('SELECT id FROM users WHERE email = ?', [parsed.email]);
     if (existing) {
       return res.status(409).json({
         error: 'Այս էլ. հասցեով հաշիվ արդեն գոյություն ունի / Account already exists'
@@ -66,18 +66,20 @@ router.post('/register', authRateLimiter, (req, res, next) => {
     }
 
     const passwordHash = hashPassword(parsed.password);
-    const result = db.prepare(`
-      INSERT INTO users (full_name, email, phone, password_hash, role)
-      VALUES (?, ?, ?, ?, 'customer')
-    `).run(parsed.fullName, parsed.email, parsed.phone, passwordHash);
+    const now = nowTimestamp();
+    const userId = await db.insertAndGetId(
+      `INSERT INTO users (full_name, email, phone, password_hash, role, created_at)
+       VALUES (?, ?, ?, ?, 'customer', ?)`,
+      [parsed.fullName, parsed.email, parsed.phone, passwordHash, now]
+    );
 
-    const userId = Number(result.lastInsertRowid);
     const { token, jti, expiresAt } = signToken({ sub: userId, role: 'customer' });
 
-    db.prepare(`
-      INSERT INTO sessions (jti, user_id, expires_at, ip_address)
-      VALUES (?, ?, ?, ?)
-    `).run(jti, userId, expiresAt, req.ip || 'unknown');
+    await db.execute(
+      `INSERT INTO sessions (jti, user_id, expires_at, ip_address, created_at)
+       VALUES (?, ?, ?, ?, ?)`,
+      [jti, userId, expiresAt, req.ip || 'unknown', now]
+    );
 
     setSessionCookie(res, token);
     const csrfToken = issueCsrfCookie(res);
@@ -106,7 +108,7 @@ router.post('/register', authRateLimiter, (req, res, next) => {
   }
 });
 
-router.post('/login', authRateLimiter, (req, res, next) => {
+router.post('/login', authRateLimiter, async (req, res, next) => {
   try {
     const parsed = loginSchema.parse(req.body);
     const lockState = isAccountLocked(parsed.email);
@@ -117,11 +119,12 @@ router.post('/login', authRateLimiter, (req, res, next) => {
     }
 
     const db = getDb();
-    const user = db.prepare(`
-      SELECT id, full_name, email, phone, password_hash, role
-      FROM users
-      WHERE email = ?
-    `).get(parsed.email);
+    const user = await db.queryOne(
+      `SELECT id, full_name, email, phone, password_hash, role
+       FROM users
+       WHERE email = ?`,
+      [parsed.email]
+    );
 
     const passwordValid = user ? verifyPassword(parsed.password, user.password_hash) : false;
     if (!user || !passwordValid) {
@@ -142,10 +145,11 @@ router.post('/login', authRateLimiter, (req, res, next) => {
     clearFailedLogins(parsed.email);
     const { token, jti, expiresAt } = signToken({ sub: user.id, role: user.role });
 
-    db.prepare(`
-      INSERT INTO sessions (jti, user_id, expires_at, ip_address)
-      VALUES (?, ?, ?, ?)
-    `).run(jti, user.id, expiresAt, req.ip || 'unknown');
+    await db.execute(
+      `INSERT INTO sessions (jti, user_id, expires_at, ip_address, created_at)
+       VALUES (?, ?, ?, ?, ?)`,
+      [jti, user.id, expiresAt, req.ip || 'unknown', nowTimestamp()]
+    );
 
     setSessionCookie(res, token);
     const csrfToken = issueCsrfCookie(res);
@@ -174,27 +178,31 @@ router.post('/login', authRateLimiter, (req, res, next) => {
   }
 });
 
-router.post('/logout', requireAuth, (req, res) => {
-  const db = getDb();
-  db.prepare('UPDATE sessions SET revoked = 1 WHERE jti = ?').run(req.user.jti);
+router.post('/logout', requireAuth, async (req, res, next) => {
+  try {
+    const db = getDb();
+    await db.execute('UPDATE sessions SET revoked = 1 WHERE jti = ?', [req.user.jti]);
 
-  res.clearCookie(config.cookieName, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: config.isProduction,
-    path: '/'
-  });
-  const csrfToken = issueCsrfCookie(res);
+    res.clearCookie(config.cookieName, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: config.isProduction,
+      path: '/'
+    });
+    const csrfToken = issueCsrfCookie(res);
 
-  logAuditEvent({
-    action: 'AUTH_LOGOUT',
-    severity: 'info',
-    userId: req.user.id,
-    ip: req.ip,
-    userAgent: req.headers['user-agent']
-  });
+    logAuditEvent({
+      action: 'AUTH_LOGOUT',
+      severity: 'info',
+      userId: req.user.id,
+      ip: req.ip,
+      userAgent: req.headers['user-agent']
+    });
 
-  return res.json({ success: true, csrfToken });
+    return res.json({ success: true, csrfToken });
+  } catch (err) {
+    return next(err);
+  }
 });
 
 export default router;

@@ -44,6 +44,7 @@ export const config = {
   adminEmail: (process.env.ADMIN_EMAIL || 'admin@elegantfurniture.am').toLowerCase(),
   adminPassword: process.env.ADMIN_PASSWORD || 'ElegantAdmin#2026!Secure',
   adminName: process.env.ADMIN_NAME || 'Elegant Furniture Admin',
+  databaseUrl: String(process.env.DATABASE_URL || '').trim(),
   dbPath: path.resolve(backendRoot, process.env.DB_PATH || './data/elegant_furniture.db'),
   frontendDistPath: path.resolve(backendRoot, '..', 'frontend', 'dist'),
   sessionTtlSeconds: 60 * 60 * 8, // 8 hours

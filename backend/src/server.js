@@ -17,9 +17,9 @@ import adminRoutes from './routes/admin.js';
 import seoRoutes, { buildCatalogJsonLd, buildNoscriptCatalogHtml } from './routes/seo.js';
 import { getDb } from './db/database.js';
 
-export function createApp({ dbPath = null } = {}) {
-  initDatabase(dbPath);
-  seedDatabase();
+export async function createApp({ dbPath = null } = {}) {
+  await initDatabase(dbPath);
+  await seedDatabase();
 
   const app = express();
   app.disable('x-powered-by');
@@ -126,7 +126,7 @@ export function createApp({ dbPath = null } = {}) {
     const indexHtmlPath = path.join(config.frontendDistPath, 'index.html');
     app.use(express.static(config.frontendDistPath, { index: false, maxAge: '7d' }));
 
-    app.get('*', (req, res, next) => {
+    app.get('*', async (req, res, next) => {
       if (req.path.startsWith('/api')) return next();
 
       try {
@@ -135,7 +135,7 @@ export function createApp({ dbPath = null } = {}) {
         const host = req.headers['x-forwarded-host'] || req.get('host') || `localhost:${config.port}`;
         const baseUrl = config.isProduction ? `https://${config.siteDomain}` : `${proto}://${host}`;
 
-        const { products, jsonLd } = buildCatalogJsonLd(baseUrl);
+        const { products, jsonLd } = await buildCatalogJsonLd(baseUrl);
         let seoHead = `<script type="application/ld+json">${jsonLd}</script>`;
 
         // Dynamic per-product SEO title, description, canonical & Open Graph for /furniture/:slug
@@ -143,7 +143,7 @@ export function createApp({ dbPath = null } = {}) {
         if (productMatch) {
           const slug = productMatch[1].toLowerCase();
           const db = getDb();
-          const product = db.prepare('SELECT * FROM products WHERE slug = ? AND active = 1').get(slug);
+          const product = await db.queryOne('SELECT * FROM products WHERE slug = ? AND active = 1', [slug]);
           if (product) {
             const opts = JSON.parse(product.options_json);
             const firstImg = opts.colors?.[0]?.image || '/images/hero-showroom.jpg';
@@ -196,8 +196,14 @@ export function createApp({ dbPath = null } = {}) {
 // Start server when run directly
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]).endsWith('server.js');
 if (isDirectRun) {
-  const app = createApp();
-  app.listen(config.port, () => {
-    console.log(`[Elegant Furniture] Secure backend running on http://localhost:${config.port} (${config.siteDomain})`);
-  });
+  createApp()
+    .then((app) => {
+      app.listen(config.port, () => {
+        console.log(`[Elegant Furniture] Secure backend running on http://localhost:${config.port} (${config.siteDomain})`);
+      });
+    })
+    .catch((err) => {
+      console.error('[Elegant Furniture] Failed to start server:', err);
+      process.exit(1);
+    });
 }

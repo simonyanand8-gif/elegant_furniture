@@ -179,7 +179,16 @@ export const translations = {
       colTime: 'Ժամանակ',
       colEvent: 'Իրադարձություն',
       colSeverity: 'Կարևորություն',
-      colDetails: 'Մանրամասներ'
+      colDetails: 'Մանրամասներ',
+      colActions: 'Ջնջել',
+      deleteBtn: 'Ջնջել',
+      confirmDelete: 'Հաստատել',
+      cancelBtn: 'Ոչ',
+      sortNewest: 'Ժամանակացույց՝ Նորերը սկզբում',
+      sortOldest: 'Ժամանակացույց՝ Հները սկզբում',
+      storageCloud: 'Մշտական ամպային բազա (PostgreSQL) — պատվերները պահպանվում են միշտ և ջնջվում են միայն ձեր կողմից։',
+      storageLocal: 'Տեղական մշտական բազա (SQLite) — պատվերները պահպանվում են և ջնջվում են միայն ձեր կողմից։',
+      storageRenderWarn: 'Ուշադրություն․ Render-ի անվճար սկավառակը ժամանակավոր է։ Ավելացրեք DATABASE_URL (անվճար Neon.tech կամ Supabase PostgreSQL) Render-ի Environment-ում, որ պատվերները երբեք չզրոյանան։'
     },
     footer: {
       about: 'Հեղինակային լյուքս կահույքագործություն Հայաստանում։ Հյուրասենյակի, խոհանոցի և ննջասենյակի անհատական պատվերներ՝ եվրոպական նյութերով և մինչև 15 տարվա երաշխիքով։',
@@ -422,7 +431,16 @@ export const translations = {
       colTime: 'Timestamp',
       colEvent: 'Event',
       colSeverity: 'Severity',
-      colDetails: 'Details'
+      colDetails: 'Details',
+      colActions: 'Delete',
+      deleteBtn: 'Delete',
+      confirmDelete: 'Confirm',
+      cancelBtn: 'No',
+      sortNewest: 'Timeline: Newest First',
+      sortOldest: 'Timeline: Oldest First',
+      storageCloud: 'Permanent Cloud Database (PostgreSQL) — orders are preserved permanently until manually deleted by you.',
+      storageLocal: 'Local Persistent Database (SQLite) — orders are preserved until manually deleted by you.',
+      storageRenderWarn: 'Notice: Render Free disk resets on sleep. Add DATABASE_URL (free Neon.tech or Supabase PostgreSQL) in Render Environment so orders are stored permanently.'
     },
     footer: {
       about: 'Bespoke luxury furniture atelier in Armenia. Custom living room, kitchen, and bedroom collections crafted with European materials and up to 15-year warranty.',
@@ -663,7 +681,16 @@ export const translations = {
       colTime: 'Время',
       colEvent: 'Событие',
       colSeverity: 'Уровень',
-      colDetails: 'Детали'
+      colDetails: 'Детали',
+      colActions: 'Удалить',
+      deleteBtn: 'Удалить',
+      confirmDelete: 'Да',
+      cancelBtn: 'Нет',
+      sortNewest: 'Хронология: Сначала новые',
+      sortOldest: 'Хронология: Сначала старые',
+      storageCloud: 'Постоянная облачная база (PostgreSQL) — заказы сохраняются навсегда и удаляются только вами.',
+      storageLocal: 'Локальная постоянная база (SQLite) — заказы сохраняются и удаляются только вами.',
+      storageRenderWarn: 'Внимание: бесплатный диск Render очищается при засыпании. Добавьте DATABASE_URL (бесплатный Neon.tech или Supabase PostgreSQL) в Render Environment для вечного хранения.'
     },
     footer: {
       about: 'Авторское производство премиальной мебели и кухонь в Армении. Индивидуальные коллекции для гостиной, кухни и спальни с гарантией до 15 лет.',

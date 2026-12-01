@@ -22,11 +22,9 @@ function getBaseUrl(req) {
   return `${proto}://${host}`;
 }
 
-export function buildCatalogJsonLd(baseUrl) {
+export async function buildCatalogJsonLd(baseUrl) {
   const db = getDb();
-  const products = db
-    .prepare('SELECT * FROM products WHERE active = 1 ORDER BY sort_order ASC')
-    .all();
+  const products = await db.queryAll('SELECT * FROM products WHERE active = 1 ORDER BY sort_order ASC');
 
   const itemListElements = products.map((p, index) => {
     const opts = JSON.parse(p.options_json);
@@ -201,12 +199,13 @@ router.get('/robots.txt', (req, res) => {
   );
 });
 
-router.get('/sitemap.xml', (req, res) => {
-  const baseUrl = getBaseUrl(req);
-  const db = getDb();
-  const products = db
-    .prepare('SELECT slug, name_hy, options_json FROM products WHERE active = 1 ORDER BY sort_order ASC')
-    .all();
+router.get('/sitemap.xml', async (req, res, next) => {
+  try {
+    const baseUrl = getBaseUrl(req);
+    const db = getDb();
+    const products = await db.queryAll(
+      'SELECT slug, name_hy, options_json FROM products WHERE active = 1 ORDER BY sort_order ASC'
+    );
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -256,6 +255,9 @@ ${productUrls}
   res.type('application/xml; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=3600');
   res.send(xml);
+  } catch (err) {
+    return next(err);
+  }
 });
 
 export default router;

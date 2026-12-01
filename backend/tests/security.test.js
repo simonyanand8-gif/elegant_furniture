@@ -69,7 +69,7 @@ async function request(path, { method = 'GET', body = null, cookies = {}, header
 
 describe('Elegant Furniture Strict Security & Order Pipeline Tests', () => {
   before(async () => {
-    const app = createApp({ dbPath: ':memory:' });
+    const app = await createApp({ dbPath: ':memory:' });
     server = await new Promise((resolve) => {
       const s = app.listen(0, '127.0.0.1', () => resolve(s));
     });
@@ -81,7 +81,7 @@ describe('Elegant Furniture Strict Security & Order Pipeline Tests', () => {
     if (server) {
       await new Promise((resolve) => server.close(resolve));
     }
-    closeDatabase();
+    await closeDatabase();
   });
 
   it('sets strict HTTP security headers (Helmet CSP, X-Frame-Options, no X-Powered-By)', async () => {
@@ -292,5 +292,49 @@ describe('Elegant Furniture Strict Security & Order Pipeline Tests', () => {
       body: { productSlug: 'ararat-modular-sofa' }
     });
     assert.ok(evilOriginRes.status === 403 || evilOriginRes.status === 500);
+  });
+
+  it('allows only admin (with CSRF) to delete orders and preserves chronological sort + audit log', async () => {
+    // Log in as admin
+    const csrfRes = await request('/api/auth/csrf-token');
+    const adminLogin = await request('/api/auth/login', {
+      method: 'POST',
+      cookies: csrfRes.cookies,
+      headers: { 'X-CSRF-Token': csrfRes.json.csrfToken },
+      body: { email: config.adminEmail, password: config.adminPassword }
+    });
+    assert.equal(adminLogin.status, 200);
+    const adminCookies = adminLogin.cookies;
+    const adminCsrf = adminLogin.json.csrfToken;
+
+    // Fetch existing order created in earlier test
+    const listDesc = await request('/api/admin/orders?sort=desc', { cookies: adminCookies });
+    assert.equal(listDesc.status, 200);
+    assert.ok(listDesc.json.orders.length >= 1);
+    const targetOrderNumber = listDesc.json.orders[0].order_number;
+
+    // Unauthenticated delete must fail
+    const unauthDel = await request(`/api/admin/orders/${targetOrderNumber}`, {
+      method: 'DELETE',
+      cookies: csrfRes.cookies,
+      headers: { 'X-CSRF-Token': csrfRes.json.csrfToken }
+    });
+    assert.equal(unauthDel.status, 401);
+
+    // Admin delete with valid CSRF succeeds
+    const delRes = await request(`/api/admin/orders/${targetOrderNumber}`, {
+      method: 'DELETE',
+      cookies: adminCookies,
+      headers: { 'X-CSRF-Token': adminCsrf }
+    });
+    assert.equal(delRes.status, 200);
+    assert.equal(delRes.json.deleted, true);
+
+    // Verify order is removed & ORDER_DELETED is in audit logs
+    const afterList = await request('/api/admin/orders?sort=asc', { cookies: adminCookies });
+    assert.ok(!afterList.json.orders.some((o) => o.order_number === targetOrderNumber));
+
+    const logsRes = await request('/api/admin/audit-logs', { cookies: adminCookies });
+    assert.ok(logsRes.json.logs.some((l) => l.action === 'ORDER_DELETED'));
   });
 });

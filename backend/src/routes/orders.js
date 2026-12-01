@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import express from 'express';
-import { getDb } from '../db/database.js';
+import { getDb, nowTimestamp } from '../db/database.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { createRateLimiter } from '../security/rateLimit.js';
 import { logAuditEvent } from '../security/audit.js';
@@ -34,12 +34,12 @@ function extractLast4Digits(phone) {
 }
 
 // Authoritative server-side order creation (client NEVER dictates price!)
-router.post('/', orderSubmitLimiter, optionalAuth, (req, res, next) => {
+router.post('/', orderSubmitLimiter, optionalAuth, async (req, res, next) => {
   try {
     const parsed = createOrderSchema.parse(req.body);
     const db = getDb();
 
-    const product = db.prepare('SELECT * FROM products WHERE slug = ? AND active = 1').get(parsed.productSlug);
+    const product = await db.queryOne('SELECT * FROM products WHERE slug = ? AND active = 1', [parsed.productSlug]);
     if (!product) {
       return res.status(404).json({ error: 'Ընտրված կահույքը չի գտնվել / Selected furniture not found' });
     }
@@ -56,18 +56,18 @@ router.post('/', orderSubmitLimiter, optionalAuth, (req, res, next) => {
       });
     }
 
-    // Authoritative server-side price & timeline calculation
     const unitPriceAmd = Math.max(
       10000,
-      product.base_price_amd + color.priceDelta + quality.priceDelta + size.priceDelta + finish.priceDelta
+      Number(product.base_price_amd) + color.priceDelta + quality.priceDelta + size.priceDelta + finish.priceDelta
     );
     const totalPriceAmd = unitPriceAmd * parsed.quantity;
-    const estimatedDays = product.lead_days + (quality.extraDays || 0);
+    const estimatedDays = Number(product.lead_days) + (quality.extraDays || 0);
     const warrantyYears = quality.warrantyYears || 3;
     const orderNumber = generateSecureCode('EF');
+    const now = nowTimestamp();
 
-    db.prepare(`
-      INSERT INTO orders (
+    await db.execute(
+      `INSERT INTO orders (
         order_number, user_id, product_id, product_slug, product_name_hy, product_name_en,
         color_code, color_label_hy, color_hex,
         quality_code, quality_label_hy,
@@ -76,7 +76,8 @@ router.post('/', orderSubmitLimiter, optionalAuth, (req, res, next) => {
         preview_image, quantity, unit_price_amd, total_price_amd,
         estimated_days, warranty_years,
         customer_name, customer_phone, customer_email,
-        delivery_city, delivery_address, payment_method, notes, status
+        delivery_city, delivery_address, payment_method, notes, status,
+        created_at, updated_at
       ) VALUES (
         ?, ?, ?, ?, ?, ?,
         ?, ?, ?,
@@ -86,37 +87,41 @@ router.post('/', orderSubmitLimiter, optionalAuth, (req, res, next) => {
         ?, ?, ?, ?,
         ?, ?,
         ?, ?, ?,
-        ?, ?, ?, ?, 'pending_review'
-      )
-    `).run(
-      orderNumber,
-      req.user ? req.user.id : null,
-      product.id,
-      product.slug,
-      product.name_hy,
-      product.name_en,
-      color.code,
-      color.label_hy,
-      color.hex,
-      quality.code,
-      quality.label_hy,
-      size.code,
-      size.label_hy,
-      finish.code,
-      finish.label_hy,
-      color.image,
-      parsed.quantity,
-      unitPriceAmd,
-      totalPriceAmd,
-      estimatedDays,
-      warrantyYears,
-      parsed.customerName,
-      parsed.customerPhone,
-      parsed.customerEmail,
-      parsed.deliveryCity,
-      parsed.deliveryAddress,
-      parsed.paymentMethod,
-      parsed.notes || ''
+        ?, ?, ?, ?, 'pending_review',
+        ?, ?
+      )`,
+      [
+        orderNumber,
+        req.user ? req.user.id : null,
+        product.id,
+        product.slug,
+        product.name_hy,
+        product.name_en,
+        color.code,
+        color.label_hy,
+        color.hex,
+        quality.code,
+        quality.label_hy,
+        size.code,
+        size.label_hy,
+        finish.code,
+        finish.label_hy,
+        color.image,
+        parsed.quantity,
+        unitPriceAmd,
+        totalPriceAmd,
+        estimatedDays,
+        warrantyYears,
+        parsed.customerName,
+        parsed.customerPhone,
+        parsed.customerEmail,
+        parsed.deliveryCity,
+        parsed.deliveryAddress,
+        parsed.paymentMethod,
+        parsed.notes || '',
+        now,
+        now
+      ]
     );
 
     logAuditEvent({
@@ -160,38 +165,44 @@ router.post('/', orderSubmitLimiter, optionalAuth, (req, res, next) => {
 });
 
 // Authenticated user's own orders only (IDOR-safe)
-router.get('/mine', requireAuth, (req, res) => {
-  const db = getDb();
-  const rows = db.prepare(`
-    SELECT
-      order_number, product_slug, product_name_hy, product_name_en,
-      color_label_hy, color_hex, quality_label_hy, size_label_hy, finish_label_hy,
-      preview_image, quantity, unit_price_amd, total_price_amd,
-      estimated_days, warranty_years, delivery_city, payment_method,
-      status, admin_note, created_at, updated_at
-    FROM orders
-    WHERE user_id = ?
-    ORDER BY id DESC
-    LIMIT 50
-  `).all(req.user.id);
+router.get('/mine', requireAuth, async (req, res, next) => {
+  try {
+    const db = getDb();
+    const rows = await db.queryAll(
+      `SELECT
+        order_number, product_slug, product_name_hy, product_name_en,
+        color_label_hy, color_hex, quality_label_hy, size_label_hy, finish_label_hy,
+        preview_image, quantity, unit_price_amd, total_price_amd,
+        estimated_days, warranty_years, delivery_city, payment_method,
+        status, admin_note, created_at, updated_at
+       FROM orders
+       WHERE user_id = ?
+       ORDER BY created_at DESC, id DESC
+       LIMIT 100`,
+      [req.user.id]
+    );
 
-  return res.json({ orders: rows });
+    return res.json({ orders: rows });
+  } catch (err) {
+    return next(err);
+  }
 });
 
 // Public verified order tracking (requires BOTH cryptographic orderNumber AND phone last 4 digits)
-router.post('/track', orderTrackLimiter, (req, res, next) => {
+router.post('/track', orderTrackLimiter, async (req, res, next) => {
   try {
     const parsed = trackOrderSchema.parse(req.body);
     const db = getDb();
-    const order = db.prepare(`
-      SELECT
+    const order = await db.queryOne(
+      `SELECT
         order_number, product_name_hy, product_name_en,
         color_label_hy, color_hex, quality_label_hy, size_label_hy, finish_label_hy,
         preview_image, quantity, total_price_amd, estimated_days, warranty_years,
         delivery_city, status, admin_note, customer_phone, created_at, updated_at
-      FROM orders
-      WHERE order_number = ?
-    `).get(parsed.orderNumber);
+       FROM orders
+       WHERE order_number = ?`,
+      [parsed.orderNumber]
+    );
 
     const last4 = order ? extractLast4Digits(order.customer_phone) : '';
     const a = Buffer.from(parsed.phoneLast4, 'utf8');
@@ -211,7 +222,6 @@ router.post('/track', orderTrackLimiter, (req, res, next) => {
       });
     }
 
-    // Never return raw PII like full phone/address on public lookup
     const { customer_phone: _omit, ...safeOrder } = order;
     return res.json({ order: safeOrder });
   } catch (err) {
@@ -219,32 +229,34 @@ router.post('/track', orderTrackLimiter, (req, res, next) => {
   }
 });
 
-// Free fabric / wood swatch kit request (furniture industry best practice)
-router.post('/swatches', orderSubmitLimiter, optionalAuth, (req, res, next) => {
+// Free fabric / wood swatch kit request
+router.post('/swatches', orderSubmitLimiter, optionalAuth, async (req, res, next) => {
   try {
     const parsed = swatchRequestSchema.parse(req.body);
     const db = getDb();
 
-    const product = db.prepare('SELECT slug, options_json FROM products WHERE slug = ? AND active = 1').get(parsed.productSlug);
+    const product = await db.queryOne('SELECT slug FROM products WHERE slug = ? AND active = 1', [parsed.productSlug]);
     if (!product) {
       return res.status(404).json({ error: 'Կահույքի մոդելը չի գտնվել' });
     }
 
     const requestCode = generateSecureCode('SW');
-    db.prepare(`
-      INSERT INTO swatch_requests (
+    await db.execute(
+      `INSERT INTO swatch_requests (
         request_code, user_id, product_slug, selected_colors_json, quality_code,
-        customer_name, customer_phone, delivery_address
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      requestCode,
-      req.user ? req.user.id : null,
-      parsed.productSlug,
-      JSON.stringify(parsed.selectedColors),
-      parsed.qualityCode,
-      parsed.customerName,
-      parsed.customerPhone,
-      parsed.deliveryAddress
+        customer_name, customer_phone, delivery_address, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        requestCode,
+        req.user ? req.user.id : null,
+        parsed.productSlug,
+        JSON.stringify(parsed.selectedColors),
+        parsed.qualityCode,
+        parsed.customerName,
+        parsed.customerPhone,
+        parsed.deliveryAddress,
+        nowTimestamp()
+      ]
     );
 
     logAuditEvent({

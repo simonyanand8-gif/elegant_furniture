@@ -1,6 +1,6 @@
 import { config } from '../config/env.js';
 import { hashPassword } from '../security/password.js';
-import { getDb } from './database.js';
+import { getDb, nowTimestamp } from './database.js';
 
 const UPHOLSTERY_QUALITIES = [
   {
@@ -660,21 +660,22 @@ const CATALOG_PRODUCTS = [
   }
 ];
 
-export function seedDatabase() {
+export async function seedDatabase() {
   const db = getDb();
 
   // 1. Seed initial admin user if missing
-  const existingAdmin = db.prepare('SELECT id FROM users WHERE email = ?').get(config.adminEmail);
+  const existingAdmin = await db.queryOne('SELECT id FROM users WHERE email = ?', [config.adminEmail]);
   if (!existingAdmin) {
     const hash = hashPassword(config.adminPassword);
-    db.prepare(`
-      INSERT INTO users (full_name, email, phone, password_hash, role)
-      VALUES (?, ?, ?, ?, 'admin')
-    `).run(config.adminName, config.adminEmail, '+374 10 000000', hash);
+    await db.execute(
+      `INSERT INTO users (full_name, email, phone, password_hash, role, created_at)
+       VALUES (?, ?, ?, ?, 'admin', ?)`,
+      [config.adminName, config.adminEmail, '+374 10 000000', hash, nowTimestamp()]
+    );
   }
 
   // 2. Upsert all 13 catalog products
-  const upsertProduct = db.prepare(`
+  const upsertSql = `
     INSERT INTO products (
       slug, category, name_hy, name_en, name_ru,
       subtitle_hy, subtitle_en, subtitle_ru,
@@ -703,10 +704,10 @@ export function seedDatabase() {
       certifications_json = excluded.certifications_json,
       options_json = excluded.options_json,
       sort_order = excluded.sort_order
-  `);
+  `;
 
   for (const p of CATALOG_PRODUCTS) {
-    upsertProduct.run(
+    await db.execute(upsertSql, [
       p.slug,
       p.category,
       p.name_hy,
@@ -727,6 +728,6 @@ export function seedDatabase() {
       JSON.stringify(p.certifications),
       JSON.stringify(p.options),
       p.sort_order
-    );
+    ]);
   }
 }
