@@ -59,7 +59,9 @@ export const translations = {
       totalPrice: 'Ընդհանուր արժեք',
       placeOrder: 'Ձևակերպել Անվտանգ Պատվեր',
       freeSwatches: 'Անվճար Նմուշներ',
-      included: 'Ներառված է'
+      included: 'Ներառված է',
+      loadingCatalog: 'Բեռնվում է կահույքի տեսականին և գույները...',
+      retryBtn: 'Կրկին փորձել'
     },
     standards: {
       eyebrow: 'Կահույքի Ոլորտի Պրոֆեսիոնալ Ստանդարտներ',
@@ -311,7 +313,9 @@ export const translations = {
       totalPrice: 'Total Price',
       placeOrder: 'Place Secured Order',
       freeSwatches: 'Order Free Swatches',
-      included: 'Included'
+      included: 'Included',
+      loadingCatalog: 'Loading bespoke furniture collection & finishes...',
+      retryBtn: 'Try Again'
     },
     standards: {
       eyebrow: 'Furniture Industry Standards',
@@ -561,7 +565,9 @@ export const translations = {
       totalPrice: 'Итоговая стоимость',
       placeOrder: 'Оформить Защищённый Заказ',
       freeSwatches: 'Бесплатные Образцы',
-      included: 'Включено'
+      included: 'Включено',
+      loadingCatalog: 'Загрузка коллекции мебели и оттенков...',
+      retryBtn: 'Повторить'
     },
     standards: {
       eyebrow: 'Профессиональные Стандарты Отрасли',

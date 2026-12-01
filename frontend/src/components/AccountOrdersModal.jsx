@@ -30,7 +30,11 @@ export default function AccountOrdersModal({ t, onClose }) {
 
         {error && <div className="alert-error">{error}</div>}
         {loading ? (
-          <p style={{ color: 'var(--text-muted)' }}>{t.accountModal.loading}</p>
+          <div style={{ display: 'grid', gap: 14 }}>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="skeleton-dark" style={{ height: 108, borderRadius: 14 }} />
+            ))}
+          </div>
         ) : orders.length === 0 ? (
           <p style={{ color: 'var(--text-muted)' }}>{t.accountModal.empty}</p>
         ) : (

@@ -43,6 +43,7 @@ function getInitialSlugFromPath() {
 function AppShell() {
   const [lang, setLangState] = useState(getInitialLang);
   const [products, setProducts] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
   const [usdRate, setUsdRate] = useState(390);
   const [catalogError, setCatalogError] = useState('');
 
@@ -75,13 +76,20 @@ function AppShell() {
     }
   }, [lang, t.pageTitle, t.metaDescription]);
 
-  useEffect(() => {
+  const loadCatalog = () => {
+    setCatalogLoading(true);
+    setCatalogError('');
     apiRequest('/api/catalog/products')
       .then((data) => {
         setProducts(data.products || []);
         if (data.usdRateApprox) setUsdRate(data.usdRateApprox);
       })
-      .catch((err) => setCatalogError(err.message));
+      .catch((err) => setCatalogError(err.message))
+      .finally(() => setCatalogLoading(false));
+  };
+
+  useEffect(() => {
+    loadCatalog();
   }, []);
 
   return (
@@ -99,16 +107,31 @@ function AppShell() {
         <Hero t={t} />
 
         {catalogError ? (
-          <section className="studio-section">
+          <section id="order-studio" className="studio-section">
             <div className="container">
-              <div className="alert-error" style={{ color: '#8a1c1c', background: '#fdecec' }}>
-                {catalogError}
+              <div
+                className="alert-error"
+                style={{
+                  color: '#8a1c1c',
+                  background: '#fdecec',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12
+                }}
+              >
+                <span>{catalogError}</span>
+                <button type="button" className="btn btn-dark btn-sm" onClick={loadCatalog}>
+                  {t.studio.retryBtn}
+                </button>
               </div>
             </div>
           </section>
         ) : (
           <FurnitureConfigurator
             products={products}
+            loading={catalogLoading}
             initialSlug={getInitialSlugFromPath()}
             usdRate={usdRate}
             lang={lang}

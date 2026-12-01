@@ -1490,6 +1490,96 @@ a {
   transform: translateY(-1px);
 }
 
+/* ==================== LUXURY SKELETON LOADERS & REVEAL ANIMATIONS ==================== */
+@keyframes efShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes efSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes efReveal {
+  from {
+    opacity: 0.45;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ef-reveal {
+  animation: efReveal 0.38s ease-out both;
+}
+
+.skeleton {
+  background: linear-gradient(110deg, #e5ddd0 22%, #f4eee4 42%, #e5ddd0 62%);
+  background-size: 220% 100%;
+  animation: efShimmer 1.55s ease-in-out infinite;
+}
+
+.skeleton-dark {
+  background: linear-gradient(110deg, #18171e 22%, #272430 42%, #18171e 62%);
+  background-size: 220% 100%;
+  animation: efShimmer 1.55s ease-in-out infinite;
+  border: 1px solid rgba(212, 175, 55, 0.16);
+}
+
+.skeleton-pill {
+  border-radius: 999px;
+}
+
+.skeleton-card-shell {
+  pointer-events: none;
+  cursor: default;
+}
+
+.skeleton-stage-viewport {
+  background: linear-gradient(110deg, #e8e0d3 22%, #f3ece1 42%, #e8e0d3 62%);
+  background-size: 220% 100%;
+  animation: efShimmer 1.75s ease-in-out infinite;
+}
+
+.skeleton-stage-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px;
+  text-align: center;
+  color: #4f4638;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.skeleton-stage-overlay.subtle {
+  background: rgba(236, 229, 217, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.luxury-spinner {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 3px solid rgba(156, 125, 44, 0.22);
+  border-top-color: var(--gold);
+  border-right-color: var(--copper);
+  animation: efSpin 0.85s linear infinite;
+}
+
 /* Footer */
 .footer {
   background: #070709;
@@ -1883,6 +1973,10 @@ a {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+
+  .stage-color-buttons .skeleton-pill {
+    width: 100% !important;
   }
 
   .color-swatch-btn {

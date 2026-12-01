@@ -243,7 +243,11 @@ export default function AdminDashboard({ t, onClose }) {
         </div>
 
         {loading ? (
-          <p style={{ color: 'var(--text-muted)' }}>{t.accountModal.loading}</p>
+          <div style={{ display: 'grid', gap: 12 }}>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="skeleton-dark" style={{ height: 64, borderRadius: 10 }} />
+            ))}
+          </div>
         ) : tab === 'orders' ? (
           <div className="table-wrap">
             <table className="data-table">

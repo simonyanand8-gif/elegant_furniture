@@ -18,6 +18,7 @@ const CATEGORY_ORDER = ['all', 'living', 'kitchen', 'bedroom'];
 
 export default function FurnitureConfigurator({
   products,
+  loading = false,
   initialSlug = '',
   usdRate,
   lang,
@@ -34,6 +35,7 @@ export default function FurnitureConfigurator({
   const [quantity, setQuantity] = useState(1);
   const [zoomed, setZoomed] = useState(false);
   const [eveningMode, setEveningMode] = useState(false);
+  const [loadedImages, setLoadedImages] = useState({});
 
   const categoryCounts = useMemo(() => {
     const counts = { all: products.length, living: 0, kitchen: 0, bedroom: 0 };
@@ -69,8 +71,94 @@ export default function FurnitureConfigurator({
     setZoomed(false);
   }, [activeProduct?.slug]);
 
-  if (!activeProduct) {
-    return null;
+  if (loading || !activeProduct) {
+    return (
+      <section id="order-studio" className="studio-section" aria-busy="true" aria-live="polite">
+        <div className="container">
+          <div className="section-header dark-text">
+            <div className="eyebrow">
+              <Palette size={14} />
+              {t.studio.eyebrow}
+            </div>
+            <h2>{t.studio.title}</h2>
+            <p>{t.studio.subtitle}</p>
+          </div>
+
+          {/* Reserved Skeleton Category Tabs */}
+          <div className="category-tabs">
+            {[155, 130, 175, 125].map((w, i) => (
+              <div key={i} className="skeleton skeleton-pill" style={{ width: w, height: 42 }} />
+            ))}
+          </div>
+
+          {/* Reserved Skeleton Product Strip */}
+          <div className="product-strip">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="product-pill-card skeleton-card-shell">
+                <div className="skeleton" style={{ width: 64, height: 50, borderRadius: 8, flexShrink: 0 }} />
+                <div style={{ flex: 1, display: 'grid', gap: 8 }}>
+                  <div className="skeleton" style={{ height: 13, width: '85%', borderRadius: 6 }} />
+                  <div className="skeleton" style={{ height: 11, width: '55%', borderRadius: 6 }} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Reserved Full-Size Skeleton Configurator Grid */}
+          <div className="configurator-grid">
+            <div className="stage-card">
+              <div className="stage-viewport skeleton-stage-viewport">
+                <div className="skeleton-stage-overlay">
+                  <div className="luxury-spinner" />
+                  <span>{t.studio.loadingCatalog}</span>
+                </div>
+              </div>
+
+              <div className="stage-color-strip">
+                <div style={{ display: 'grid', gap: 6, width: 170 }}>
+                  <div className="skeleton" style={{ height: 13, width: '100%', borderRadius: 6 }} />
+                  <div className="skeleton" style={{ height: 11, width: '65%', borderRadius: 6 }} />
+                </div>
+                <div className="stage-color-buttons">
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="skeleton skeleton-pill" style={{ width: 132, height: 42 }} />
+                  ))}
+                </div>
+              </div>
+
+              <div className="spec-grid">
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="spec-box">
+                    <div className="skeleton" style={{ height: 10, width: '48%', borderRadius: 5, marginBottom: 8 }} />
+                    <div className="skeleton" style={{ height: 14, width: '88%', borderRadius: 6 }} />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="controls-panel">
+              <div className="skeleton" style={{ height: 32, width: '72%', borderRadius: 8, marginBottom: 10 }} />
+              <div className="skeleton" style={{ height: 14, width: '90%', borderRadius: 6, marginBottom: 18 }} />
+              <div className="skeleton" style={{ height: 54, width: '100%', borderRadius: 10, marginBottom: 24 }} />
+
+              <div style={{ display: 'grid', gap: 10, marginBottom: 22 }}>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="skeleton" style={{ height: 86, width: '100%', borderRadius: 14 }} />
+                ))}
+              </div>
+
+              <div className="option-grid" style={{ marginBottom: 22 }}>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="skeleton" style={{ height: 56, borderRadius: 8 }} />
+                ))}
+              </div>
+
+              <div className="skeleton-dark" style={{ height: 158, width: '100%', borderRadius: 14 }} />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   const { colors, qualities, sizes, finishes } = activeProduct.options;
@@ -132,7 +220,7 @@ export default function FurnitureConfigurator({
   };
 
   return (
-    <section id="order-studio" className="studio-section">
+    <section id="order-studio" className="studio-section ef-reveal">
       <div className="container">
         <div className="section-header dark-text">
           <div className="eyebrow">
@@ -199,11 +287,20 @@ export default function FurnitureConfigurator({
               className={`stage-viewport ${zoomed ? 'zoomed' : ''} ${eveningMode ? 'ambient-evening' : ''}`}
               onClick={() => setZoomed((z) => !z)}
             >
+              {!loadedImages[activeColor.image] && (
+                <div className="skeleton-stage-overlay subtle">
+                  <div className="luxury-spinner" />
+                </div>
+              )}
+
               {colors.map((c) => (
                 <img
                   key={c.code}
                   src={c.image}
                   alt={`${getLocalized(activeProduct.name)} — ${getFieldLocalized(c, 'label')}`}
+                  onLoad={() =>
+                    setLoadedImages((prev) => (prev[c.image] ? prev : { ...prev, [c.image]: true }))
+                  }
                   className={`stage-img ${c.code === activeColor.code ? 'visible' : ''}`}
                 />
               ))}
