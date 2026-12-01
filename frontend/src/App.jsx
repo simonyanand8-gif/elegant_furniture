@@ -14,6 +14,7 @@ import AccountOrdersModal from './components/AccountOrdersModal.jsx';
 import AdminDashboard from './components/AdminDashboard.jsx';
 import SeoFaqSection from './components/SeoFaqSection.jsx';
 import Footer from './components/Footer.jsx';
+import Preloader from './components/Preloader.jsx';
 
 const SUPPORTED_LANGS = new Set(['hy', 'en', 'ru']);
 const LANG_STORAGE_KEY = 'ef_lang';
@@ -94,6 +95,8 @@ function AppShell() {
 
   return (
     <>
+      <Preloader catalogReady={!catalogLoading} lang={lang} />
+
       <Navbar
         lang={lang}
         setLang={setLang}

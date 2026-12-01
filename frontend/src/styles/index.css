@@ -1490,6 +1490,209 @@ a {
   transform: translateY(-1px);
 }
 
+/* ==================== LUXURY ENTRY PRELOADER ==================== */
+@keyframes efOrbitCW {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes efOrbitCCW {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes efEmblemRise {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes efGoldSheen {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+  }
+}
+
+@keyframes efBarProgress {
+  0% {
+    width: 6%;
+  }
+  55% {
+    width: 72%;
+  }
+  100% {
+    width: 92%;
+  }
+}
+
+@keyframes efAuraPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.06);
+  }
+}
+
+.ef-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 44%, #1a1620 0%, #0b0b0e 62%, #060608 100%);
+  transition: opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1), transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ef-preloader-exit {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.ef-preloader-glow {
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.24) 0%, rgba(199, 121, 82, 0.08) 45%, transparent 72%);
+  filter: blur(18px);
+  animation: efAuraPulse 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.ef-preloader-core {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+  animation: efEmblemRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ef-preloader-emblem {
+  position: relative;
+  width: 146px;
+  height: 146px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.ef-preloader-ring {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.ef-preloader-ring-outer {
+  inset: 0;
+  border: 1.5px solid rgba(212, 175, 55, 0.16);
+  border-top-color: var(--gold-light);
+  border-right-color: var(--copper);
+  animation: efOrbitCW 2.1s linear infinite;
+}
+
+.ef-preloader-ring-inner {
+  inset: 9px;
+  border: 1px dashed rgba(235, 208, 124, 0.32);
+  border-bottom-color: var(--gold);
+  animation: efOrbitCCW 3.4s linear infinite;
+}
+
+.ef-preloader-logo {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--copper);
+  background: #000;
+  box-shadow: 0 0 36px rgba(212, 175, 55, 0.32);
+}
+
+.ef-preloader-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ef-preloader-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 240, 194, 0.45) 50%,
+    transparent 100%
+  );
+  animation: efGoldSheen 1.8s ease-in-out infinite;
+}
+
+.ef-preloader-brand {
+  font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  font-size: clamp(1.7rem, 4.5vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold-light);
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+
+.ef-preloader-tagline {
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 22px;
+}
+
+.ef-preloader-bar-track {
+  width: min(220px, 68vw);
+  height: 2.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.ef-preloader-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--copper), var(--gold-light), var(--gold));
+  animation: efBarProgress 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.ef-preloader-bar-fill.done {
+  width: 100% !important;
+  transition: width 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ef-preloader-ring-outer,
+  .ef-preloader-ring-inner,
+  .ef-preloader-sheen,
+  .ef-preloader-glow {
+    animation: none;
+  }
+}
+
 /* ==================== LUXURY SKELETON LOADERS & REVEAL ANIMATIONS ==================== */
 @keyframes efShimmer {
   0% {
